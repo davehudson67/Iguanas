@@ -147,13 +147,16 @@ exposure_obj <- readRDS(
 
 MODEL_VARIANT <- toupper(Sys.getenv("MODEL_VARIANT", "NO_MNA"))
 valid_variants <- c("NO_MNA", "FEED_DETECTION", "FEED_RATE", "TAXON", "AGE_SITE",
-                    "FEED_SEX", "FEED_RATE_DETECTION", "TAXON_SEX", "AUDIT")
+                    "FEED_SEX", "FEED_RATE_DETECTION", "TAXON_SEX", "AUDIT",
+                    "FEED_DETECTION_REFIT", "FEED_RATE_DETECTION_REFIT")
 stopifnot(MODEL_VARIANT %in% valid_variants)
 variant_seed_offset <- match(MODEL_VARIANT, valid_variants)*100000L + 1000000L
+detection_refit <- MODEL_VARIANT %in% c("FEED_DETECTION_REFIT", "FEED_RATE_DETECTION_REFIT")
+base_variant <- sub("_REFIT$", "", MODEL_VARIANT)
 active <- c(
   if(MODEL_VARIANT != "NO_MNA") c("betaDENS_a", "betaDENS_b"),
-  if(MODEL_VARIANT %in% c("FEED_DETECTION","FEED_RATE_DETECTION")) "betaP_FEED",
-  if(MODEL_VARIANT %in% c("FEED_RATE","FEED_RATE_DETECTION")) "betaFEED_RATE",
+  if(base_variant %in% c("FEED_DETECTION","FEED_RATE_DETECTION")) "betaP_FEED",
+  if(base_variant %in% c("FEED_RATE","FEED_RATE_DETECTION")) "betaFEED_RATE",
   if(MODEL_VARIANT %in% c("TAXON","TAXON_SEX")) c("betaTAX_a","betaTAX_b"),
   if(MODEL_VARIANT == "TAXON_SEX") c("betaTAX_SEX_a","betaTAX_SEX_b"),
   if(MODEL_VARIANT == "FEED_SEX") "betaFEED_SEX")
@@ -1933,6 +1936,16 @@ conf_BASE$addSampler(
 )
 
 
+## Joint detection sampler for targeted refits only. This changes the
+## proposal mechanism, not the statistical model or the priors.
+if(detection_refit) {
+  p_side <- c("alpha_p", "betaP_FEED",
+              paste0("island_p_raw[", seq_len(n_islands), "]"))
+  conf_BASE$removeSamplers(p_side)
+  conf_BASE$addSampler(target=p_side, type="AF_slice")
+  cat("Detection refit: jointly sampling intercept, provisioning and island detection effects.\n")
+}
+
 ## ------------------------------------------------------------
 ## Scale parameters
 ## ------------------------------------------------------------
@@ -2035,7 +2048,7 @@ cMCMC_BASE <- compileNimble(
 niter <- as.integer(
   Sys.getenv(
     "NITER",
-    "150000"
+    if(detection_refit) "300000" else "150000"
   )
 )
 
@@ -2043,7 +2056,7 @@ niter <- as.integer(
 nburnin <- as.integer(
   Sys.getenv(
     "NBURN",
-    "50000"
+    if(detection_refit) "100000" else "50000"
   )
 )
 
@@ -2051,7 +2064,7 @@ nburnin <- as.integer(
 thin <- as.integer(
   Sys.getenv(
     "THIN",
-    "10"
+    if(detection_refit) "20" else "10"
   )
 )
 
