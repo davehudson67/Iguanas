@@ -3,7 +3,12 @@ library(coda)
 library(MCMCvis)
 variant <- toupper(Sys.getenv("MODEL_VARIANT"))
 stopifnot(variant %in% c("NO_MNA","FEED_DETECTION","FEED_RATE","TAXON","AGE_SITE",
-                        "FEED_SEX","FEED_RATE_DETECTION","TAXON_SEX"))
+                        "FEED_SEX","FEED_RATE_DETECTION","TAXON_SEX",
+                        "FEED_DETECTION_REFIT","FEED_RATE_DETECTION_REFIT"))
+refit <- grepl("_REFIT$",variant)
+expected_niter <- if(refit) 300000L else 150000L
+expected_nburnin <- if(refit) 100000L else 50000L
+expected_thin <- if(refit) 20L else 10L
 run_dir <- file.path("ModelRuns",paste0("Coauthor_",variant,"_LONG"))
 files <- file.path(run_dir,paste0("Model_Coauthor_",variant,"_LONG_CHAIN",1:3,".rds"))
 stopifnot(all(file.exists(files)))
@@ -11,7 +16,7 @@ objs <- lapply(files,readRDS)
 stopifnot(identical(vapply(objs,function(x) as.integer(x$chain_id),integer(1)),1:3))
 for(x in objs) {
   stopifnot(identical(x$model_variant,variant), identical(x$analysis_hashes,objs[[1]]$analysis_hashes),
-    identical(x$active,objs[[1]]$active), x$niter==150000,x$nburnin==50000,x$thin==10,
+    identical(x$active,objs[[1]]$active), x$niter==expected_niter,x$nburnin==expected_nburnin,x$thin==expected_thin,
     identical(x$birth_windows,objs[[1]]$birth_windows),
     identical(x$density_eligible,objs[[1]]$density_eligible))
 }
