@@ -25,7 +25,9 @@ diagfiles <- diagfiles[grepl("^Coauthor_",basename(dirs)) & file.exists(diagfile
 diagnostics <- bind_rows(lapply(diagfiles,function(f) {
   d <- read_csv(f,show_col_types=FALSE)
   tibble(model=sub("^Coauthor_","",basename(dirname(f))),max_Rhat=max(d$Rhat,na.rm=TRUE),
-    n_Rhat_above_1_05=sum(d$Rhat>1.05,na.rm=TRUE),min_ESS=min(d$n.eff,na.rm=TRUE))
+    n_Rhat_above_1_05=sum(d$Rhat>1.05,na.rm=TRUE),
+    n_constant_nodes=sum(d$sd==0,na.rm=TRUE),
+    min_ESS_nonconstant=min(d$n.eff[is.finite(d$sd) & d$sd>0],na.rm=TRUE))
 }))
 write_csv(diagnostics,file.path(out,"Coauthor_Diagnostics.csv"))
 p <- effects %>% filter(effect %in% c("Provisioning hazard ratio at age 10",
