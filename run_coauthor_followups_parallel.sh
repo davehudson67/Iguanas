@@ -15,7 +15,7 @@ if (( ${#variants[@]} == 0 )); then
   variants=(FEED_RATE FEED_DETECTION NO_MNA FEED_RATE_DETECTION FEED_SEX TAXON AGE_SITE)
 fi
 for variant in "${variants[@]}"; do
-  case "$variant" in NO_MNA|FEED_DETECTION|FEED_RATE|FEED_SEX|TAXON|AGE_SITE|FEED_RATE_DETECTION|TAXON_SEX) ;; *) echo "Unknown variant $variant"; exit 1;; esac
+  case "$variant" in NO_MNA|FEED_DETECTION|FEED_RATE|FEED_SEX|TAXON|AGE_SITE|FEED_RATE_DETECTION|TAXON_SEX|FEED_DETECTION_REFIT|FEED_RATE_DETECTION_REFIT) ;; *) echo "Unknown variant $variant"; exit 1;; esac
 done
 [[ "$(printf '%s\n' "${variants[@]}" | sort -u | wc -l)" -eq "${#variants[@]}" ]] || { echo "Duplicate variant names"; exit 1; }
 Rscript 59_Test_Coauthor_Distribution.R >logs/coauthor_distribution_test.log 2>&1
