@@ -1,4 +1,5 @@
 library(tidyverse)
+library(coda) # register as.matrix.mcmc.list before reading the primary RDS
 base <- "DataAudits"
 out <- file.path(base,"Coauthor_Synthesis")
 dir.create(out,recursive=TRUE,showWarnings=FALSE)
@@ -9,6 +10,11 @@ stopifnot(length(effect_files)>0)
 effects <- bind_rows(lapply(effect_files,read_csv,show_col_types=FALSE))
 primary <- readRDS("Model_Final_IndivDetect_Audited_3CHAINS_COMPLETE.rds")
 m <- as.matrix(primary$samples)
+required <- c("betaFEED", "betaSEX[1]", "betaSEX[2]")
+if (!is.matrix(m) || is.null(colnames(m)) || !all(required %in% colnames(m))) {
+  stop("Primary posterior matrix is missing required named parameter columns. Samples class: ",
+       paste(class(primary$samples), collapse=", "))
+}
 summ <- function(x,effect) tibble(model="PRIMARY",effect=effect,age=NA_real_,sex=NA_character_,taxon=NA_character_,
   median=median(x),low=unname(quantile(x,.025)),high=unname(quantile(x,.975)),Pr_gt_1=mean(x>1))
 effects <- bind_rows(summ(exp(m[,"betaFEED"]),"Provisioning hazard ratio at age 10") %>% mutate(age=10,sex="Female",taxon="inornata"),
